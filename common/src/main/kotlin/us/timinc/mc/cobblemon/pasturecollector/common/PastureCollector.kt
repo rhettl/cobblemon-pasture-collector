@@ -52,6 +52,12 @@ object PastureCollector : AbstractMod<PastureCollector.PastureCollectorConfig>(
         val targetMon: TargetMon = TargetMon.RANDOM
         val blockTickInterval: Int = 0
         val playCryOnDrop: Boolean = false
+
+        /** Item ids never deposited into a Pasture Bin. Supports glob '*' (e.g. "minecraft:*"). */
+        val dropItemBlacklist: List<String> = listOf()
+
+        /** Species ids the bin never collects from. Supports glob '*' (e.g. "cobblemon:*ghoul"). */
+        val dropSpeciesBlacklist: List<String> = listOf()
     }
 
     object Registries {

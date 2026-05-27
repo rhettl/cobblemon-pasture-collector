@@ -1,0 +1,21 @@
+{
+  "baseCobblemonLootEnabled": true,
+  "checkDiagonal": false,
+  "chanceToDrop": 1.0,
+  "pastureDropTargets": [
+    "pasturecollector:pasture_collector_storage"
+  ],
+  "tickType": "RANDOM_TICK",
+  "targetMon": "RANDOM",
+  "blockTickInterval": 0,
+  "playCryOnDrop": false,
+  "dropItemBlacklist": [
+    "cobblemon:relic_coin",
+    "minecraft:ominous_trial_key",
+    "minecraft:trial_key",
+    "minecraft:nether_star",
+    "cobbledgacha:koban_coin"
+  ],
+  "dropSpeciesBlacklist": [],
+  "debug": false
+}

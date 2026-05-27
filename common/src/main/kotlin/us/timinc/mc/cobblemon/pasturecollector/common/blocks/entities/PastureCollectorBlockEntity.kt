@@ -2,8 +2,10 @@ package us.timinc.mc.cobblemon.pasturecollector.common.blocks.entities
 
 import com.cobblemon.mod.common.CobblemonBlocks
 import com.cobblemon.mod.common.block.entity.PokemonPastureBlockEntity
+import com.cobblemon.mod.common.pokemon.Pokemon
 import com.cobblemon.mod.common.util.sendParticlesServer
 import net.minecraft.core.BlockPos
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.Direction
 import net.minecraft.core.HolderLookup
 import net.minecraft.core.NonNullList
@@ -22,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.Vec3
 import us.timinc.mc.cobblemon.pasturecollector.common.PastureCollector
+import us.timinc.mc.cobblemon.pasturecollector.common.blacklist.GlobList
 import us.timinc.mc.cobblemon.pasturecollector.common.PastureCollector.PastureCollectorConfig.Companion.TargetMon
 import us.timinc.mc.cobblemon.pasturecollector.common.PastureCollector.PastureCollectorConfig.Companion.TickType
 import us.timinc.mc.cobblemon.pasturecollector.common.PastureCollector.Registries.Entity.PASTURE_COLLECTOR_BLOCK_ENTITY
@@ -106,7 +109,9 @@ class PastureCollectorBlockEntity(val pos: BlockPos, state: BlockState) :
     fun dropFromAll() {
         PastureCollector.Events.PASTURE_COLLECTOR_TICKED.emit(*getNearbyPastures(level as ServerLevel).flatMap { pasture ->
             pasture.tetheredPokemon.mapNotNull { tethered ->
-                tethered.getPokemon()?.entity?.let {
+                val pokemon = tethered.getPokemon() ?: return@mapNotNull null
+                if (isSpeciesBlocked(pokemon)) return@mapNotNull null
+                pokemon.entity?.let {
                     PasturePokemonTickedEvent(
                         it,
                         this
@@ -126,6 +131,7 @@ class PastureCollectorBlockEntity(val pos: BlockPos, state: BlockState) :
                 .tetheredPokemon
                 .mapNotNull { it.getPokemon() }
                 .filter { it.entity != null }
+                .filterNot(::isSpeciesBlocked)
         }.randomOrNull() ?: return
 
         PastureCollector.Events.PASTURE_COLLECTOR_TICKED.emit(
@@ -167,9 +173,24 @@ class PastureCollectorBlockEntity(val pos: BlockPos, state: BlockState) :
         return listOfNearbyPastures
     }
 
+    private fun isSpeciesBlocked(pokemon: Pokemon): Boolean =
+        GlobList.matchesAny(
+            pokemon.species.resourceIdentifier.toString(),
+            PastureCollector.config.dropSpeciesBlacklist,
+            "cobblemon"
+        )
+
+    private fun isItemBlocked(stack: ItemStack): Boolean =
+        GlobList.matchesAny(
+            BuiltInRegistries.ITEM.getKey(stack.item).toString(),
+            PastureCollector.config.dropItemBlacklist,
+            "minecraft"
+        )
+
     fun handleDropPlacement(drop: ItemStack): ItemStack {
         // TODO: This should be handled in DLT. If the drop is empty, it shouldn't try and drop it.
         if (drop.isEmpty) return ItemStack.EMPTY
+        if (isItemBlocked(drop)) return ItemStack.EMPTY
 
         var particle: SimpleParticleType
 
